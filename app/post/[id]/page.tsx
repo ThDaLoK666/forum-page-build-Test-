@@ -422,7 +422,7 @@ function NestedReply({
   answerId: number;
   depth?: number;
 }) {
-  const { session } = useAuth();
+  const { session, isAdmin, viewAs } = useAuth();
   const [showReplyInput, setShowReplyInput] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [replyImages, setReplyImages] = useState<string[]>([]);
@@ -617,6 +617,15 @@ function NestedReply({
               Reply
             </button>
             {!isMine && <ReportButton type="comment" id={reply.id} />}
+            {!isMine && isAdmin && viewAs === "admin" && (
+              <button
+                onClick={async () => { if (!confirm("ลบคอมเมนต์นี้ในฐานะผู้ดูแลระบบ?")) return; try { await D.softDelete("comments", reply.id); setDeleted(true); toast.success("ลบคอมเมนต์แล้ว"); } catch (e) { toast.error("ลบไม่สำเร็จ", { description: errMsg(e) }); } }}
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
+              >
+                <Trash2 className="w-3 h-3" />
+                Delete
+              </button>
+            )}
             {isMine && !isEditing && (
               <>
                 <button
@@ -774,7 +783,7 @@ function AnswerCard({
   /** the post author can mark one answer as the accepted solution */
   canAccept?: boolean;
 }) {
-  const { session } = useAuth();
+  const { session, isAdmin, viewAs } = useAuth();
   const [answerContent, setAnswerContent] = useState(answer.content);
   const [editingAnswer, setEditingAnswer] = useState(false);
   const [answerEdit, setAnswerEdit] = useState(answer.content);
@@ -999,7 +1008,16 @@ function AnswerCard({
                   }}><Trash2 className="w-4 h-4" /></Button>
                 </>
               ) : (
-                <ReportButton type="answer" id={answer.id} label />
+                <>
+                  <ReportButton type="answer" id={answer.id} label />
+                  {isAdmin && viewAs === "admin" && (
+                    <Button variant="ghost" size="sm" aria-label="ลบคำตอบ (admin)" className="text-destructive" onClick={async () => {
+                      if (!confirm("ลบคำตอบนี้ในฐานะผู้ดูแลระบบ?")) return;
+                      try { await D.softDelete("answers", answer.id); setAnswerGone(true); onDeleted?.(answer.id); toast.success("ลบคำตอบแล้ว"); }
+                      catch (e) { toast.error("ลบไม่สำเร็จ", { description: errMsg(e) }); }
+                    }}><Trash2 className="w-4 h-4" /></Button>
+                  )}
+                </>
               )}
             </div>
           </div>

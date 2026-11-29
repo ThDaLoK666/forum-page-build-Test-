@@ -25,7 +25,7 @@ export default function LoginPage() {
     e.preventDefault();
     setNotice("");
     const em = email.trim().toLowerCase();
-    if (mode !== "login" && !MAHIDOL.test(em) && em !== "drakyu666@gmail.com") {
+    if (mode !== "login" && !MAHIDOL.test(em)) {
       toast.error("ใช้ได้เฉพาะอีเมลมหิดล (@student.mahidol.edu, @mahidol.edu, @mahidol.ac.th)");
       return;
     }
