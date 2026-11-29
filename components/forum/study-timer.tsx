@@ -22,6 +22,13 @@ const TASKS: [string, string][] = [
   ["F12", "กำหนดส่ง Case Scenario ล่าสุดคือเมื่อไหร่"],
   ["F13", "หาลิงก์สไลด์สรุป Software Design บทที่ 1-3"],
   ["F14", "หารูปไวท์บอร์ด user flow แล้วตอบว่ามีกี่ขั้น"],
+  // RQ1 (LSF vs Stack Overflow): find the answer from the symptom, without knowing the thread title
+  ["S1", "Java: Stream.generate(ArrayList<String>::new).limit(n).toList() กำหนดเป็น List<List<String>> แล้ว incompatible types หาวิธีแก้"],
+  ["S2", "Java: ใช้ instanceof แบบ pattern (fish instanceof String guppy) ใน if/else if แล้วเรียก guppy ข้างนอกขึ้น cannot find symbol หาเหตุผล"],
+  ["S3", "PostgreSQL: ต่อสอง query ด้วย LEFT JOIN ... USING แล้วขึ้น syntax error at or near LEFT หาวิธีแก้"],
+  ["S4", "Java: หาวิธีกลับ singly linked list แบบ in-place และคำตอบว่าโค้ดสามพอยน์เตอร์ถูกต้องหรือไม่"],
+  ["S5", "C: ต่อโหนดท้าย linked list แล้ว segmentation fault ตรง while (temp->next != NULL) หาสาเหตุ"],
+  ["S6", "UML: Chat มี User ได้ 2 คน User อยู่ได้หลาย Chat ควรใช้ composition หรือ association"],
 ];
 
 type Stats = { searches: number; scrolls: number; clicks: number; pages: number };
