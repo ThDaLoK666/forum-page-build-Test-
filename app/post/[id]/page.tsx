@@ -393,6 +393,25 @@ function readImageAsMarker(file: File): Promise<string> {
   });
 }
 
+/** Thumbnails of images attached to a draft (kept out of the textarea so base64 isn't shown). */
+function ImageThumbs({ items, onRemove }: { items: string[]; onRemove: (i: number) => void }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex gap-2 flex-wrap mb-2">
+      {items.map((m, i) => {
+        const src = m.match(/\(([\s\S]*)\)/)?.[1] ?? "";
+        return (
+          <div key={i} className="relative">
+            <img src={src} alt="attachment" className="h-16 w-16 object-cover rounded border border-border" />
+            <button type="button" onClick={() => onRemove(i)} aria-label="Remove image"
+              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-white text-xs leading-none">×</button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ============ NESTED REPLY COMPONENT ============
 function NestedReply({
   reply,
@@ -406,6 +425,7 @@ function NestedReply({
   const { session } = useAuth();
   const [showReplyInput, setShowReplyInput] = useState(false);
   const [replyText, setReplyText] = useState("");
+  const [replyImages, setReplyImages] = useState<string[]>([]);
   const [replyCodeBlocks, setReplyCodeBlocks] = useState<CodeBlock[]>([]);
   const [collapsed, setCollapsed] = useState(false);
   const [localReplies, setLocalReplies] = useState(reply.replies || []);
@@ -446,14 +466,15 @@ function NestedReply({
   };
 
   const handleAddReply = async () => {
-    if (!replyText.trim() && replyCodeBlocks.length === 0) return;
+    if (!replyText.trim() && replyCodeBlocks.length === 0 && replyImages.length === 0) return;
     const codeContent = replyCodeBlocks
       .map((b) => `\n\`\`\`${b.language.toLowerCase()}\n${b.code}\n\`\`\``)
       .join("");
     try {
-      const newReply = await D.postComment(answerId, reply.id, replyText + codeContent, session!.user.id);
+      const newReply = await D.postComment(answerId, reply.id, replyText + replyImages.join("") + codeContent, session!.user.id);
       setLocalReplies((prev) => [...prev, newReply]);
       setReplyText("");
+      setReplyImages([]);
       setReplyCodeBlocks([]);
       setShowReplyInput(false);
     } catch (e) { toast.error("ตอบกลับไม่สำเร็จ", { description: errMsg(e) }); }
@@ -650,7 +671,7 @@ function NestedReply({
                       if (!file) return;
                       try {
                         const marker = await readImageAsMarker(file);
-                        setReplyText((prev) => prev + marker);
+                        setReplyImages((prev) => [...prev, marker]);
                       } catch (err) {
                         toast.error("แนบรูปไม่สำเร็จ", { description: (err as Error).message });
                       }
@@ -659,6 +680,7 @@ function NestedReply({
                   />
                 </label>
               </div>
+              <ImageThumbs items={replyImages} onRemove={(i) => setReplyImages((p) => p.filter((_, k) => k !== i))} />
               <Textarea
                 placeholder="Write a reply..."
                 value={replyText}
@@ -712,7 +734,7 @@ function NestedReply({
                 <Button
                   size="icon"
                   className="flex-shrink-0"
-                  disabled={!replyText.trim() && replyCodeBlocks.length === 0}
+                  disabled={!replyText.trim() && replyCodeBlocks.length === 0 && replyImages.length === 0}
                   onClick={handleAddReply}
                 >
                   <Send className="w-4 h-4" />
@@ -759,6 +781,7 @@ function AnswerCard({
   const [answerGone, setAnswerGone] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
+  const [commentImages, setCommentImages] = useState<string[]>([]);
   const [commentCodeBlocks, setCommentCodeBlocks] = useState<CodeBlock[]>([]);
   const [localComments, setLocalComments] = useState(answer.comments);
   const { votedUp, votedDown, offset, vote } = useVote(`answer:${answer.id}`);
@@ -792,14 +815,15 @@ function AnswerCard({
   };
 
   const handleAddComment = async () => {
-    if (!commentText.trim() && commentCodeBlocks.length === 0) return;
+    if (!commentText.trim() && commentCodeBlocks.length === 0 && commentImages.length === 0) return;
     const codeContent = commentCodeBlocks
       .map((b) => `\n\`\`\`${b.language.toLowerCase()}\n${b.code}\n\`\`\``)
       .join("");
     try {
-      const newComment = await D.postComment(answer.id, null, commentText + codeContent, session!.user.id);
+      const newComment = await D.postComment(answer.id, null, commentText + commentImages.join("") + codeContent, session!.user.id);
       setLocalComments((prev) => [...prev, newComment]);
       setCommentText("");
+      setCommentImages([]);
       setCommentCodeBlocks([]);
     } catch (e) { toast.error("ส่งความคิดเห็นไม่สำเร็จ", { description: errMsg(e) }); }
   };
@@ -1041,7 +1065,7 @@ function AnswerCard({
                           if (!file) return;
                           try {
                             const marker = await readImageAsMarker(file);
-                            setCommentText((prev) => prev + marker);
+                            setCommentImages((prev) => [...prev, marker]);
                           } catch (err) {
                             toast.error("แนบรูปไม่สำเร็จ", { description: (err as Error).message });
                           }
@@ -1050,6 +1074,7 @@ function AnswerCard({
                       />
                     </label>
                   </div>
+                  <ImageThumbs items={commentImages} onRemove={(i) => setCommentImages((p) => p.filter((_, k) => k !== i))} />
                   <Textarea
                     placeholder="Add a comment..."
                     value={commentText}
@@ -1103,7 +1128,7 @@ function AnswerCard({
                     <Button
                       size="icon"
                       className="flex-shrink-0"
-                      disabled={!commentText.trim() && commentCodeBlocks.length === 0}
+                      disabled={!commentText.trim() && commentCodeBlocks.length === 0 && commentImages.length === 0}
                       onClick={handleAddComment}
                     >
                       <Send className="w-4 h-4" />
@@ -1164,6 +1189,7 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
     } catch (e) { toast.error("ทำรายการไม่สำเร็จ", { description: errMsg(e) }); }
   };
   const [newAnswer, setNewAnswer] = useState("");
+  const [answerImages, setAnswerImages] = useState<string[]>([]);
   const [answerCodeBlocks, setAnswerCodeBlocks] = useState<CodeBlock[]>([]);
   const {
     votedUp,
@@ -1268,7 +1294,7 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
   };
 
   const handleSubmitAnswer = async () => {
-    if (!newAnswer.trim() && answerCodeBlocks.length === 0) {
+    if (!newAnswer.trim() && answerCodeBlocks.length === 0 && answerImages.length === 0) {
       toast.error("Empty answer", {
         description: "Please write something or add a code block.",
       });
@@ -1280,9 +1306,10 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
       const codeContent = answerCodeBlocks
         .map((b) => `\n\`\`\`${b.language.toLowerCase()}\n${b.code}\n\`\`\``)
         .join("");
-      const answer = await D.postAnswer(question.id, newAnswer + codeContent, session!.user.id);
+      const answer = await D.postAnswer(question.id, newAnswer + answerImages.join("") + codeContent, session!.user.id);
       setAnswers((prev) => [answer as any, ...prev]);
       setNewAnswer("");
+      setAnswerImages([]);
       setAnswerCodeBlocks([]);
       toast.success("Answer posted!", { description: "Your solution has been shared with the community." });
     } catch (error) {
@@ -1785,7 +1812,7 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border shadow-lg">
           <div className="container mx-auto px-4 py-4 lg:px-6 max-w-4xl">
             <div className="flex items-start gap-4">
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <label className="text-sm font-bold text-foreground mb-1.5 block">
                   Post Solution
                 </label>
@@ -1811,7 +1838,7 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
                         if (!file) return;
                         try {
                           const marker = await readImageAsMarker(file);
-                          setNewAnswer((prev) => prev + marker);
+                          setAnswerImages((prev) => [...prev, marker]);
                         } catch (err) {
                           toast.error("แนบรูปไม่สำเร็จ", { description: (err as Error).message });
                         }
@@ -1820,10 +1847,11 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
                     />
                   </label>
                 </div>
+                <ImageThumbs items={answerImages} onRemove={(i) => setAnswerImages((p) => p.filter((_, k) => k !== i))} />
                 <Textarea
                   ref={answerInputRef}
                   placeholder="Write your answer here... Share your knowledge to help others! (Tip: Cmd+Enter to submit)"
-                  className="min-h-[60px] max-h-[120px] text-sm mb-2"
+                  className="min-h-[60px] max-h-[120px] text-sm mb-2 w-full break-words [overflow-wrap:anywhere]"
                   value={newAnswer}
                   onChange={(e) => setNewAnswer(e.target.value)}
                   onKeyDown={(e) => {
@@ -1874,7 +1902,7 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
               </div>
               <Button
                 className="mt-6 gap-2 bg-purple-600 hover:bg-purple-700 text-white"
-                disabled={(!newAnswer.trim() && answerCodeBlocks.length === 0) || isSubmittingAnswer}
+                disabled={(!newAnswer.trim() && answerCodeBlocks.length === 0 && answerImages.length === 0) || isSubmittingAnswer}
                 onClick={handleSubmitAnswer}
               >
                 {isSubmittingAnswer ? (

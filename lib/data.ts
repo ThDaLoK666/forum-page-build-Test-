@@ -293,6 +293,7 @@ export const resolveReport = async (id: number, action: "hide" | "dismiss") => {
 };
 export const adminStats = async () => { const r = await supabase.rpc("admin_stats"); if (r.error) throw r.error; return r.data as any; };
 export const identityLog = async () => { const r = await supabase.rpc("identity_log"); if (r.error) throw r.error; return r.data as any[]; };
+export const auditLog = async (limit = 200) => { const r = await supabase.rpc("audit_log", { p_limit: limit }); if (r.error) throw r.error; return r.data as any[]; };
 export const revealAuthor = async (qid: number, reason: string) => {
   const r = await supabase.rpc("reveal_author", { p_question: qid, p_reason: reason }); if (r.error) throw r.error; return r.data as any;
 };

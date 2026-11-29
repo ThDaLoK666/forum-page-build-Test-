@@ -11,7 +11,15 @@ import { useAuth } from "@/lib/auth";
 import { errMsg, supabase } from "@/lib/supabase";
 import * as D from "@/lib/data";
 
-type Tab = "reports" | "users" | "identity";
+type Tab = "reports" | "users" | "identity" | "audit";
+
+const ACTION_TH: Record<string, string> = {
+  create_question: "ตั้งกระทู้", create_answer: "ตอบกระทู้", create_comment: "แสดงความคิดเห็น",
+  update_question: "แก้ไขกระทู้", delete_question: "ลบกระทู้", delete_answer: "ลบคำตอบ", delete_comment: "ลบความคิดเห็น",
+  verify_answer: "ยืนยันคำตอบ", accept_answer: "ยอมรับคำตอบ", unaccept_answer: "ยกเลิกการยอมรับคำตอบ",
+  pin_file: "ปักหมุดไฟล์", unpin_file: "เลิกปักหมุดไฟล์", set_user_role: "เปลี่ยนบทบาทผู้ใช้",
+  set_user_suspended: "ระงับ/ปลดระงับผู้ใช้", resolve_report: "จัดการรายงาน", reveal_author: "เปิดดูตัวตนนิรนาม", report_content: "รายงานเนื้อหา",
+};
 
 export default function AdminPage() {
   const { isAdmin, profile, loading } = useAuth();
@@ -21,6 +29,7 @@ export default function AdminPage() {
   const [reports, setReports] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [log, setLog] = useState<any[]>([]);
+  const [audit, setAudit] = useState<any[]>([]);
   const [anon, setAnon] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [qid, setQid] = useState("");
@@ -30,8 +39,8 @@ export default function AdminPage() {
 
   const reload = useCallback(async () => {
     try {
-      const [s, r, u, l] = await Promise.all([D.adminStats(), D.adminReports(), D.listUsers(), D.identityLog()]);
-      setStats(s); setReports(r); setUsers(u); setLog(l);
+      const [s, r, u, l, a] = await Promise.all([D.adminStats(), D.adminReports(), D.listUsers(), D.identityLog(), D.auditLog()]);
+      setStats(s); setReports(r); setUsers(u); setLog(l); setAudit(a);
       const { data } = await supabase.from("question_feed").select("id,title,created_at").eq("is_anonymous", true).order("id", { ascending: false }).limit(50);
       setAnon(data ?? []);
     } catch (e) { toast.error(errMsg(e)); }
@@ -70,7 +79,7 @@ export default function AdminPage() {
           </div>
         )}
         <div className="flex gap-2 border-b border-border">
-          {([["reports", `รายงาน${open ? ` (${open})` : ""}`], ["users", "ผู้ใช้"], ["identity", "ตัวตนนิรนาม"]] as [Tab, string][]).map(([t, l]) => (
+          {([["reports", `รายงาน${open ? ` (${open})` : ""}`], ["users", "ผู้ใช้"], ["identity", "ตัวตนนิรนาม"], ["audit", "Audit log"]] as [Tab, string][]).map(([t, l]) => (
             <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{l}</button>
           ))}
         </div>
@@ -148,6 +157,24 @@ export default function AdminPage() {
                 <div key={l.id} className="p-3 text-sm">กระทู้ #{l.question_id} · โดย {l.admin_name} · {new Date(l.accessed_at).toLocaleString("th-TH")}<div className="text-muted-foreground">เหตุผล: {l.reason}</div></div>
               ))}
             </div>
+          </div>
+        )}
+        {tab === "audit" && (
+          <div className="bg-card border border-border rounded-xl divide-y divide-border">
+            <div className="p-3 text-sm font-medium">บันทึกกิจกรรมล่าสุด (ใคร · ทำอะไร · เมื่อไหร่) — ผู้ตั้งกระทู้นิรนามจะแสดงเป็น "ไม่ระบุ"</div>
+            {audit.length === 0 && <div className="p-3 text-sm text-muted-foreground">ยังไม่มี</div>}
+            {audit.map((l) => (
+              <div key={l.id} className="p-3 text-sm">
+                <div className="flex gap-2 flex-wrap items-center">
+                  <span className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("th-TH")}</span>
+                  <b>{l.actor_name ?? "ไม่ระบุ"}</b>
+                  {l.actor_role && <span className="px-1.5 py-0.5 rounded bg-muted text-xs">{l.actor_role}</span>}
+                  <span>{ACTION_TH[l.action] ?? l.action}</span>
+                  <span className="text-muted-foreground">{l.target_type} #{l.target_id}</span>
+                </div>
+                {l.detail && Object.keys(l.detail).length > 0 && <div className="text-xs text-muted-foreground mt-1 break-all">{JSON.stringify(l.detail)}</div>}
+              </div>
+            ))}
           </div>
         )}
       </main>
