@@ -53,6 +53,7 @@ import { useClientTime } from "@/lib/use-client-time";
 import { downloadIcs, googleCalendarUrl, sanitizeFilename } from "@/lib/calendar";
 import { QuestionCreator } from "@/components/forum/question-creator";
 import { UserMenu, ActivityBell } from "@/components/forum/user-menu";
+import { OnboardingTour, TourButton } from "@/components/forum/onboarding-tour";
 import { useAuth } from "@/lib/auth";
 import * as D from "@/lib/data";
 import { errMsg } from "@/lib/supabase";
@@ -239,7 +240,7 @@ function Header({
             <p className="text-xs text-muted-foreground">Mahidol University</p>
           </div>
         </div>
-        <div className="flex-1 min-w-0 max-w-2xl mx-2 sm:mx-4" ref={searchWrapRef}>
+        <div className="flex-1 min-w-0 max-w-2xl mx-2 sm:mx-4" ref={searchWrapRef} data-tour="search">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -388,13 +389,14 @@ function Header({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={onCreatePost} className="gap-2">
+          <Button onClick={onCreatePost} className="gap-2" data-tour="new-post">
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">[+ New Post]</span>
           </Button>
           <Link href="/library" className="hidden md:block"><Button variant="ghost" size="sm">คลังความรู้</Button></Link>
-          <ActivityBell sessions={sessions} joinedIds={joinedIds} />
-          <UserMenu />
+          <TourButton />
+          <span data-tour="bell" className="inline-flex"><ActivityBell sessions={sessions} joinedIds={joinedIds} /></span>
+          <span data-tour="user" className="inline-flex"><UserMenu /></span>
         </div>
       </div>
     </header>
@@ -828,7 +830,7 @@ function Sidebar({
 }) {
   return (
     <aside className="w-full space-y-4">
-      <Card>
+      <Card data-tour="subjects">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <BookOpen className="w-5 h-5" /> My Subjects
@@ -862,7 +864,7 @@ function Sidebar({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card data-tour="tags">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Hash className="w-5 h-5" /> Tag Cloud
@@ -1319,7 +1321,7 @@ export default function ForumPage() {
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors whitespace-nowrap">Home Feed</h2>
               </button>
-              <div className="basis-full sm:basis-0 flex-1 flex justify-end min-w-0">
+              <div className="basis-full sm:basis-0 flex-1 flex justify-end min-w-0" data-tour="filters">
                 <FilterTabs activeFilter={activeFilter} onFilterChange={setActiveFilter} />
               </div>
             </div>
@@ -1603,6 +1605,7 @@ export default function ForumPage() {
         <DownloadModal file={downloadingFile} onClose={() => setDownloadingFile(null)} />
       )}
 
+      <OnboardingTour />
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
