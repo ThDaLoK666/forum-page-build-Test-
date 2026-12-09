@@ -603,7 +603,7 @@ function NestedReply({
               </div>
             </div>
           ) : (
-            <div className="text-sm text-foreground/80 mb-2 whitespace-pre-wrap">
+            <div className="text-sm text-foreground/80 mb-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               <CommentContent content={content} />
             </div>
           )}
@@ -957,7 +957,7 @@ function AnswerCard({
           </div>
 
           {/* Answer Content */}
-          <div className="prose prose-sm max-w-none text-foreground whitespace-pre-wrap mb-4">
+          <div className="prose prose-sm max-w-none text-foreground whitespace-pre-wrap break-words [overflow-wrap:anywhere] mb-4">
             {editingAnswer ? (
               <div>
                 <Textarea value={answerEdit} onChange={(e) => setAnswerEdit(e.target.value)} className="min-h-[100px] mb-2" aria-label="แก้ไขคำตอบ" />
@@ -1426,7 +1426,7 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeletePost}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700"
             >
               ลบกระทู้
             </AlertDialogAction>
@@ -1657,8 +1657,8 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
             </div>
 
             {/* Content Section */}
-            <div className="flex-1">
-              <div className="prose prose-sm max-w-none text-foreground whitespace-pre-wrap mb-6">
+            <div className="flex-1 min-w-0">
+              <div className="prose prose-sm max-w-none text-foreground whitespace-pre-wrap break-words [overflow-wrap:anywhere] mb-6">
                 {question.content}
               </div>
 
@@ -1983,27 +1983,6 @@ function PostDetail({ initial, id }: { initial: Question; id: string }) {
         </aside>
         </div>
       </main>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ลบโพสต์นี้?</AlertDialogTitle>
-            <AlertDialogDescription>
-              การดำเนินการนี้ไม่สามารถย้อนกลับได้ โพสต์นี้จะถูกลบออกอย่างถาวร
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeletePost}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              ลบโพสต์
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

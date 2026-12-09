@@ -535,7 +535,7 @@ function StudySessionCard({
           {highlightText(title, searchQuery)}
         </h3>
         {description && (
-          <p className="text-sm text-muted-foreground mb-3 line-clamp-2 leading-relaxed">
+          <p className="text-sm text-muted-foreground mb-3 line-clamp-2 leading-relaxed break-words [overflow-wrap:anywhere]">
             {highlightText(description, searchQuery)}
           </p>
         )}
@@ -760,7 +760,7 @@ function QuestionCard({
             {highlightText(title, searchQuery)}
           </h3>
           {description && (
-            <p className="text-sm text-muted-foreground mb-3 line-clamp-2 leading-relaxed">
+            <p className="text-sm text-muted-foreground mb-3 line-clamp-2 leading-relaxed break-words [overflow-wrap:anywhere]">
               {highlightText(description, searchQuery)}
             </p>
           )}
@@ -1614,7 +1614,7 @@ export default function ForumPage() {
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingId && handleDeleteQuestion(deletingId)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700"
             >
               ลบโพสต์
             </AlertDialogAction>

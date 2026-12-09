@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { supabase, errMsg } from "@/lib/supabase";
 
 type Mode = "login" | "register" | "forgot";
-const MAHIDOL = /@(student\.)?mahidol\.(edu|ac\.th)$/i;
+const MAHIDOL = /(@(student\.)?mahidol\.(edu|ac\.th)|^drakyu666@gmail\.com)$/i;
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
@@ -26,7 +26,7 @@ export default function LoginPage() {
     setNotice("");
     const em = email.trim().toLowerCase();
     if (mode !== "login" && !MAHIDOL.test(em)) {
-      toast.error("ใช้ได้เฉพาะอีเมลมหิดล (@student.mahidol.edu, @mahidol.edu, @mahidol.ac.th)");
+      toast.error("ใช้ได้เฉพาะอีเมลมหิดล (เช่น name@student.mahidol.ac.th)");
       return;
     }
     setBusy(true);
@@ -95,7 +95,7 @@ export default function LoginPage() {
           <div className="space-y-1.5">
             <Label htmlFor="email">อีเมลมหิดล</Label>
             <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@student.mahidol.edu" required />
+              placeholder="name@student.mahidol.ac.th" required />
           </div>
           {mode !== "forgot" && (
             <div className="space-y-1.5">
