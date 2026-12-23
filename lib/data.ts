@@ -166,15 +166,15 @@ function mapComment(c: any, myUid: string, kids: Map<number | null, any[]>): any
     id: c.id,
     content: c.body,
     author: {
-      name: c.profiles?.display_name ?? "User",
-      initials: initials(c.profiles?.display_name ?? "User"),
-      year: yearLabel(c.profiles?.year),
-      department: c.profiles?.department ?? "",
-      role: c.profiles?.role === "admin" ? "instructor" : (c.profiles?.role ?? "student"),
+      name: c.author_name ?? "User",
+      initials: initials(c.author_name ?? "User", !!c.is_anonymous),
+      year: yearLabel(c.author_year),
+      department: c.author_department ?? "",
+      role: c.author_role === "admin" ? "instructor" : (c.author_role ?? "student"),
     },
     votes: c.vote_score - getStoredVote(`reply:${c.id}`),
     createdAt: timeAgo(c.created_at),
-    isMine: c.author_id === myUid,
+    isMine: !!c.is_mine,
     replies: (kids.get(c.id) ?? []).map((k) => mapComment(k, myUid, kids)),
   };
 }
@@ -189,18 +189,18 @@ export function mapAnswer(a: any, comments: any[], myUid: string) {
     id: a.id,
     content: a.body,
     author: {
-      name: a.profiles?.display_name ?? "User",
-      initials: initials(a.profiles?.display_name ?? "User"),
-      year: yearLabel(a.profiles?.year),
-      department: a.profiles?.department ?? "",
-      role: a.profiles?.role === "admin" ? "instructor" : (a.profiles?.role ?? "student"),
+      name: a.author_name ?? "User",
+      initials: initials(a.author_name ?? "User", !!a.is_anonymous),
+      year: yearLabel(a.author_year),
+      department: a.author_department ?? "",
+      role: a.author_role === "admin" ? "instructor" : (a.author_role ?? "student"),
     },
     votes: a.vote_score - getStoredVote(`answer:${a.id}`),
     isAccepted: !!a.is_accepted,
     isVerified: !!a.is_verified,
-    verifiedBy: a.verifier?.display_name,
+    verifiedBy: a.verified_by_name ?? undefined,
     createdAt: timeAgo(a.created_at),
-    isMine: a.author_id === myUid,
+    isMine: !!a.is_mine,
     comments: (kids.get(null) ?? []).map((c) => mapComment(c, myUid, kids)),
   };
 }
@@ -215,13 +215,13 @@ export async function loadPost(id: number, myUid: string) {
   const [code, files, answers] = await Promise.all([
     supabase.from("code_blocks").select("*").eq("question_id", id).order("position"),
     supabase.from("files").select("*").eq("question_id", id),
-    supabase.from("answers")
-      .select("*,profiles!answers_author_id_fkey(display_name,year,department,role),verifier:profiles!answers_verified_by_fkey(display_name)")
+    // masked view: an anonymous asker stays anonymous when replying in their own thread
+    supabase.from("answer_feed").select("*")
       .eq("question_id", id).order("created_at"),
   ]);
   const ids = (answers.data ?? []).map((a: any) => a.id);
   const comments = ids.length
-    ? await supabase.from("comments").select("*,profiles!comments_author_id_fkey(display_name,year,department,role)").in("answer_id", ids).order("created_at")
+    ? await supabase.from("comment_feed").select("*").in("answer_id", ids).order("created_at")
     : { data: [] as any[] };
   const base = mapFeedRow(qr.data, subs);
   const fileList: any[] = [];
@@ -241,23 +241,27 @@ export async function loadPost(id: number, myUid: string) {
     createdAt: timeAgo(qr.data.created_at),
     codeBlocks: (code.data ?? []).map((c: any) => ({ id: c.id, language: c.language, code: c.code })),
     files: fileList,
-    answers: (answers.data ?? []).filter((a: any) => !a.deleted_at).map((a: any) =>
-      mapAnswer(a, (comments.data ?? []).filter((c: any) => !c.deleted_at), myUid)),
+    answers: (answers.data ?? []).map((a: any) =>
+      mapAnswer(a, comments.data ?? [], myUid)),
   };
 }
 
 // ---------- write: answers / comments ----------
 export async function postAnswer(qid: number, body: string, myUid: string) {
   const { data, error } = await supabase.from("answers").insert({ question_id: qid, author_id: myUid, body })
-    .select("*,profiles!answers_author_id_fkey(display_name,year,department,role)").single();
+    .select("id").single();
   if (error) throw error;
-  return mapAnswer(data, [], myUid);
+  const row = await supabase.from("answer_feed").select("*").eq("id", data.id).single();
+  if (row.error) throw row.error;
+  return mapAnswer(row.data, [], myUid);
 }
 export async function postComment(answerId: number, parentId: number | null, body: string, myUid: string) {
   const { data, error } = await supabase.from("comments").insert({ answer_id: answerId, parent_id: parentId, author_id: myUid, body })
-    .select("*,profiles!comments_author_id_fkey(display_name,year,department,role)").single();
+    .select("id").single();
   if (error) throw error;
-  return mapComment(data, myUid, new Map());
+  const row = await supabase.from("comment_feed").select("*").eq("id", data.id).single();
+  if (row.error) throw row.error;
+  return mapComment(row.data, myUid, new Map());
 }
 export async function editRow(table: "answers" | "comments", id: number, body: string) {
   const { error } = await supabase.from(table).update({ body }).eq("id", id);
