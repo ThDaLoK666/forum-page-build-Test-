@@ -31,7 +31,7 @@ function render(q){ch.innerHTML='';M.forEach((m,i)=>{if(m.d){const d=document.cr
 const me=m.w==='ต้น';const ex=/\[หมดอายุ\]$/.test(m.x);const r=document.createElement('div');r.className='row '+(me?'me':'ot');
 let x=esc(m.x);const pm=m.x.match(/^รูป:(\w+)$/);
 if(pm&&IMG[pm[1]]){x='<img src="'+IMG[pm[1]]+'" style="width:200px;border-radius:12px;cursor:zoom-in;display:block" onclick="this.style.width=this.style.width===\'200px\'?\'min(320px,80vw)\':\'200px\'">'}
-else if(ex){x='📎 '+esc(m.x.replace(/ \[หมดอายุ\]$/,''))+'<br><small style="color:#c00">ไฟล์นี้หมดอายุแล้ว ไม่สามารถเปิดได้</small>'}
+else if(ex){x='📎 '+(q?esc(m.x.replace(/ \[หมดอายุ\]$/,'')).replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>'):esc(m.x.replace(/ \[หมดอายุ\]$/,'')))+'<br><small style="color:#c00">ไฟล์นี้หมดอายุแล้ว ไม่สามารถเปิดได้</small>'}
 else{if(q){const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');x=x.replace(re,'<mark>$1</mark>')}else x=lk(x);if(/const |\{|;\s*\/\//.test(m.x))x='<code>'+x+'</code>'}
 r.innerHTML=(me?'<span class="tm">'+m.t+'</span>':'')+'<div>'+(me?'':'<div class="nm">'+m.w+'</div>')+'<div class="b">'+x+'</div></div>'+(me?'':'<span class="tm">'+m.t+'</span>');ch.appendChild(r)});}
 function showRoom(){render();ch.scrollTop=ch.scrollHeight}showRoom();
